@@ -15,6 +15,9 @@ function parcel(code,type,points){
  const [use,bcr,far,color]=uses[type]
  const vs=points.map(([u,v])=>new T.Vector2((u-429.7)*1.102,(462.5-v)*1.102))
  const face=new T.Mesh(new T.ShapeGeometry(new T.Shape(vs)),new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:.79}))
+ const outline=new T.LineLoop(new T.BufferGeometry().setFromPoints(vs.map(v=>new T.Vector3(v.x,.65,-v.y))),new T.LineBasicMaterial({color:0xffe6ab}))
+ face.add(outline)
+ outline.rotation.x=Math.PI/2
  face.rotation.x=-Math.PI/2
  face.position.y=.42
  face.userData={code,use,bcr,far}
@@ -22,6 +25,7 @@ function parcel(code,type,points){
  const center=vs.reduce((a,v)=>a.add(v),new T.Vector2()).divideScalar(vs.length)
  const label=line(document.body,'button',code)
  label.className='pin zone'
+ label.title=use+' · '+bcr+'% / '+far+'%'
  label.style.borderLeft='5px solid #'+color.toString(16).padStart(6,'0')
  line(label,'small',use.replace('特定','').replace('專用區','')+' · 建蔽 '+bcr+'% · 容積 '+far+'%')
  label.hidden=true
@@ -45,9 +49,10 @@ function drawLand(){
  const active=port.visible&&parcels.visible
  $('legend').hidden=!active
  const taken=[]
+ window.zoneBoxes=taken
  for(const f of parcels.children){
   const p=f.anchor.clone().project(camera),x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2
-  f.label.hidden=!active||p.z>1||p.z< -1||x<84||x>innerWidth-84||y<(innerWidth<720?145:105)||y>innerHeight-45||(x<255&&y>innerHeight-110)||taken.some(([a,b])=>Math.abs(a-x)<182&&Math.abs(b-y)<49)
+  f.label.hidden=!active||p.z>1||p.z< -1||x<102||x>innerWidth-102||y<(innerWidth<720?145:105)||y>innerHeight-45||(x<255&&y>innerHeight-110)||taken.some(([a,b])=>Math.abs(a-x)<200&&Math.abs(b-y)<49)
   if(!f.label.hidden){
    taken.push([x,y])
    f.label.style.left=x+'px'
@@ -76,14 +81,15 @@ function inspectLand(f){
 function landMode(on){
  document.body.classList.toggle("land",on)
  parcels.visible=on
- blocks.visible=!on
+ blocks.visible=true
  $('land').classList.toggle('on',on)
- $('land').textContent=on?'返回建物':'土地用途'
+ $('land').textContent=on?'關閉分區':'土地用途'
  document.body.classList.remove('panel')
  $('detail').replaceChildren()
  if(on){
   $('paper').classList.remove('on')
-  focus(origin,1180,true)
+  if(!port.visible)focus(origin,800)
+  else draw()
  }else draw()
 }
 $('land').onclick=()=>{

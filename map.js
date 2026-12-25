@@ -40,6 +40,12 @@ function draw(){
  sun.position.copy(controls.target).addScaledVector(direction,2000)
  renderer.render(scene,camera)
  for(const label of $('tags').children){
+  if(label.saleMode!==showSales){
+   label.saleMode=showSales
+   const r=label.row,t=r[7].find(o=>o[3]>0)
+   label.textContent=r[0]+(showSales&&t?' · '+t[3]+' 萬/坪':'')
+   label.title=t?'成交日期 '+t[0]:'無單價紀錄'
+  }
   const v=pos(label.row).project(camera)
   label.hidden=Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1
   label.style.left=(1+v.x)*50+'%'
@@ -208,11 +214,6 @@ canvas.onclick=e=>{
  if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5||!mesh)return
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
- if(port.visible&&parcels.visible){
-  const h=ray.intersectObjects(parcels.children)[0]
-  if(h)inspectLand(h.object)
-  return
- }
  const building=port.visible&&ray.intersectObjects(blocks.children.filter(o=>o.isMesh))[0]
  if(building){
   const a=building.object.userData.addresses
@@ -225,6 +226,11 @@ canvas.onclick=e=>{
    line($('detail'),'h2','底圖建物')
    line($('detail'),'small','未配對門牌。以 5 公尺示意，樓層待查。')
   }
+  return
+ }
+ if(port.visible&&parcels.visible){
+  const h=ray.intersectObjects(parcels.children)[0]
+  if(h)inspectLand(h.object)
   return
  }
  if(!mesh.visible)return

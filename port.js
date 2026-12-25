@@ -15,23 +15,38 @@ const marks=[]
 function mark(name,x,y,z,r){
  const label=document.createElement('button')
  label.textContent=name
+ if(r)label.address=r
  label.className='pin'
  label.onclick=()=>r?pick(r):focus(['',origin[1]+x,origin[2]-z],310)
  portLabels.append(label)
  marks.push([label,new T.Vector3(x,y,z)])
 }
 function labelPort(){
- const boxes=[]
+ const boxes=parcels.visible?[...window.zoneBoxes]:[]
  for(const [el,point] of marks){
+  const r=el.address
+  if(r&&el.showSales!==showSales){
+   el.showSales=showSales
+   el.replaceChildren(r[0]+' · '+r[3]+'F')
+   if(showSales){
+    const t=r[7].find(v=>v[3]>0)
+    line(el,'small',t?String(t[0]).slice(0,4)+'/'+String(t[0]).slice(4,6)+' · '+t[3]+' 萬/坪':'無單價紀錄')
+   }
+  }
   const v=point.clone().project(camera)
   const x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2
-  el.hidden=!port.visible||!blocks.visible||v.z>1||v.z< -1||x<40||x>innerWidth-40||y<(innerWidth<720?120:86)||y>innerHeight-70||boxes.some(([a,b])=>Math.abs(x-a)<106&&Math.abs(y-b)<31)
+  el.hidden=!port.visible||!blocks.visible||v.z>1||v.z< -1||x<40||x>innerWidth-40||y<(innerWidth<720?120:86)||y>innerHeight-70||boxes.some(([a,b])=>Math.abs(x-a)<(parcels.visible?163:130)&&Math.abs(y-b)<56)
   if(!el.hidden){
    boxes.push([x,y]);el.style.left=x+'px';el.style.top=y+'px'
   }
  }
 }
-let jumpHome=false
+let jumpHome=false,showSales=true
+$('salesLayer').onclick=()=>{
+ showSales=!showSales
+ $('salesLayer').classList.toggle('on',showSales)
+ draw()
+}
 function buildPort(){
  if(blocks.children.length)return
  const windows=document.createElement('canvas')
@@ -62,7 +77,7 @@ function buildPort(){
   blocks.add(obj)
   blocks.add(new T.LineSegments(new T.EdgesGeometry(geo,25),edge))
 
-  if(r&&r[3]>=8)labels.push(r)
+  if(r&&(r[3]>=8||r[7].length))labels.push(r)
  }
  mark('高雄展覽館',-105,7,-375)
  mark('高雄軟體園區',-33,4,133)
@@ -81,7 +96,7 @@ function stylePort(){
  scene.background.set(port.visible?0x10243d:0xdde9ed)
  ground.material.color.set(port.visible?0x21374d:0xe1ebed)
  $('tags').hidden=port.visible
- portLabels.hidden=parcels.visible||!port.visible||$('hide').classList.contains('on')
+ portLabels.hidden=!port.visible||$('hide').classList.contains('on')
  $('key').hidden=!port.visible
 }
 $('paper').onclick=()=>{if(parcels.visible)landMode(false);$('paper').classList.toggle('on');base()}
