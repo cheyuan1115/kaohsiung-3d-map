@@ -160,12 +160,34 @@ function landHistory(d,r){
  const b=line(box,'button','查看地圖位置')
  b.onclick=()=>{document.body.classList.remove('panel');focus(r,300)}
 }
+function theOne(r){
+ return +$('area').value===9&&/^新光路(27|29|31|35|37|39)號$/.test(r[0])
+}
+function showOne(d,r){
+ const houses=rows.filter(theOne)
+ const sales=houses.flatMap(a=>a[7]).sort((a,b)=>b[0]-a[0])
+ line(d,'h2','遠雄 THE ONE')
+ line(d,'p','新光路 27–39 號 · 建商公布 239 戶住家')
+ line(d,'small','建築師雜誌記載地上 68 層、264.6 公尺，含飯店。現有門牌僅見至 58 樓，圖上仍為門牌定位。')
+ for(const [name,url] of [['建商資料','https://www.farglory-realty.com.tw/buildings/o1/'],['建築師雜誌','https://www.twarchitect.org.tw/works/遠雄the-one/']]){
+  const a=line(d,'a',name+' ↗　')
+  a.href=url;a.target='_blank'
+ }
+ line(d,'p','六個門牌共 '+sales.length+' 筆買賣，可能含同戶轉售。點門牌查看分戶成交。')
+ for(const a of houses){
+  const b=line(d,'button',a[0]+' · '+a[7].length+' 筆')
+  b.disabled=a===r
+  b.onclick=()=>pick(a)
+ }
+ line(d,'h3','目前選取')
+}
 function pick(r){
  document.body.classList.add("panel")
  selected=r
  focus(r)
  const d=$('detail')
  d.replaceChildren()
+ if(theOne(r))showOne(d,r)
  line(d,'h2',r[0])
  line(d,'small','門牌 '+r[4]+' 筆（含店面） · '+(r[3]>1?'最高見 '+r[3]+' 樓':'樓層待查')+' · 成交 '+r[7].length+' 筆')
  const link=line(d,'a',' 查看位置 ↗')
@@ -184,7 +206,7 @@ function pick(r){
 }
 function rank(){
  const q=$('search').value.normalize('NFKC').replaceAll('臺','台')
- const matches=rows.filter(r=>r[0].includes(q))
+ const matches=rows.filter(r=>r[0].includes(q)||(theOne(r)&&'遠雄theone'.includes(q.toLowerCase().replaceAll(' ',''))))
  const extra=[]
  if(q&&+$('area').value===9&&!mode){
   for(const site of northSites){
