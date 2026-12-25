@@ -131,6 +131,29 @@ function line(el,tag,str){
  const node=document.createElement(tag)
  node.textContent=str;el.append(node);return node
 }
+function landHistory(d,r){
+ const history=new Map()
+ for(const t of r[7]){
+  const zone=t[5].trim()
+  if(!zone)continue
+  if(!history.has(zone))history.set(zone,[])
+  history.get(zone).push(t[0])
+ }
+ const box=line(d,'section','')
+ box.className='landHistory'
+ line(box,'strong','土地 · 歷次買賣申報分區')
+ if(!history.size)line(box,'div','此門牌缺少分區紀錄')
+ for(const [zone,dates] of history){
+  const first=Math.min(...dates),last=Math.max(...dates)
+  line(box,'div',zone+' · '+dates.length+' 筆 · '+first+(first===last?'':' 至 '+last))
+ }
+ line(box,'small','依門牌號彙整，可能跨地號或改建。現行法定用途請另查。')
+ const a=line(box,'a','高雄市都市計畫書圖 ↗')
+ a.href='https://urban-web.kcg.gov.tw/'
+ a.target='_blank'
+ const b=line(box,'button','查看地圖位置')
+ b.onclick=()=>{document.body.classList.remove('panel');focus(r,300)}
+}
 function pick(r){
  document.body.classList.add("panel")
  selected=r
@@ -142,6 +165,7 @@ function pick(r){
  const link=line(d,'a',' 查看位置 ↗')
  link.href='https://www.openstreetmap.org/#map=19/'+r[6]+'/'+r[5]
  link.target='_blank'
+ landHistory(d,r)
  for(const [date,address,total,unit,type,zone,floors,note] of r[7]){
   line(d,'div',date+'　'+total+' 萬　'+(unit?unit+' 萬/坪':'單價未列'))
   line(d,'small',address+' · '+type+' '+floors+(zone?' · 交易分區 '+zone:'')+(note?' · 有備註':''))
