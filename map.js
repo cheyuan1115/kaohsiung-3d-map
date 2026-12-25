@@ -259,16 +259,18 @@ canvas.onclick=e=>{
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
  const building=port.visible&&ray.intersectObjects(blocks.children.filter(o=>o.isMesh))[0]
  if(building){
-  if(building.object.userData.site)return northInfo(building.object.userData.site)
+  const model=building.object.userData.record
+  if(building.object.userData.site)return northInfo(building.object.userData.site,model)
   const a=building.object.userData.addresses
   if(a.length){
    pick(a[0])
+   modelInfo($('detail'),model)
    for(const r of a.slice(1))line($('detail'),'button',r[0]).onclick=()=>pick(r)
   }else{
    document.body.classList.add('panel')
    $('detail').replaceChildren()
    line($('detail'),'h2','底圖建物')
-   line($('detail'),'small','未配對門牌。以 5 公尺示意，樓層待查。')
+   modelInfo($('detail'),model)
   }
   return
  }

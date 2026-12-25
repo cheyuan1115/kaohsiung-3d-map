@@ -62,16 +62,19 @@ function buildPort(){
  const low=new T.MeshLambertMaterial({color:0x537694})
  const edge=new T.LineBasicMaterial({color:0x9fc5da,transparent:true,opacity:.45})
  const labels=[]
- for(const [points,ids,spec] of splitRoofs().flatMap(pair=>southWings(...pair))){
-  const matches=ids.map(i=>rows[i]).filter(Boolean).sort((a,b)=>b[3]-a[3])
+ const lookup=new Map(rows.map(r=>[r[0],r]))
+ const heights=new Map()
+ const sites=new Map(northSites.flatMap(site=>site.ids.map(id=>[id,site])))
+ const marked=new Set()
+ for(const [rings,record,addresses] of portModels){
+  const spec=sites.get(record.id)
+  const matches=addresses.map(key=>lookup.get(key)).filter(Boolean).sort((a,b)=>b[3]-a[3])
   const r=matches[0]
-  const h=r&&r[3]>1?r[3]*3.3+1.2:5
-  const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)))
-  // PHOTO2 北翼採光開口，依建物圖對位。僅切出可辨識的屋面空間。
-  if(spec?.numbers?.[0]===9){
-   const court=[[211,129],[233,121],[236,130],[216,137]]
-   shape.holes.push(new T.Path(court.map(([u,v])=>new T.Vector2((u-351.4)*.551,(351-v)*.551))))
-  }
+  const h=record.h
+  const ring=points=>points.map(([x,z])=>new T.Vector2(x,-z))
+  const shape=new T.Shape(ring(rings[0]))
+  for(const hole of rings.slice(1))shape.holes.push(new T.Path(ring(hole)))
+  for(const match of matches)heights.set(match,Math.max(h,heights.get(match)||0))
   const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false})
   const uv=geo.attributes.uv
   for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)/3,uv.getY(k)/3.3)
@@ -80,10 +83,14 @@ function buildPort(){
   obj.castShadow=obj.receiveShadow=true
   if(spec?.numbers){
    obj.userData.site=spec
+   if(!marked.has(spec)&&record.id===spec.ids[0]){
+   marked.add(spec)
    const [u,v]=spec.anchor
-   mark(spec.name+' · 樓層待查',(u-351.4)*.551,7,(v-351)*.551)
-   marks[marks.length-1][0].onclick=()=>northInfo(spec)
+   mark(spec.name+' · '+(spec.ids.length>1?'多量體':h+' m'),(u-351.4)*.551,h+2,(v-351)*.551)
+   marks[marks.length-1][0].onclick=()=>northInfo(spec,record)
+   }
   }
+  obj.userData.record=record
   obj.userData.addresses=matches
   blocks.add(obj)
   blocks.add(new T.LineSegments(new T.EdgesGeometry(geo,25),edge))
@@ -96,6 +103,7 @@ function buildPort(){
  mark('高雄港',-360,2,50)
  for(const r of labels.sort((a,b)=>b[4]-a[4])){
   const p=pos(r)
+  p.y=heights.get(r)||p.y
   // 將標籤放在屋頂，不放在臨路門牌或中庭上。
   const anchor={'復興四路2號':[248,403],'復興四路10號':[398,355],'復興四路12號':[531,305]}[r[0]]
   if(anchor)p.set((anchor[0]-351.4)*.551,p.y,(anchor[1]-351)*.551)
