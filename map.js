@@ -40,7 +40,7 @@ async function loadDetailedBuildings(id){
  clearDetailedBuildings()
  if(id!==6)return
  try{
-  const response=await fetch('district6-buildings.json')
+  const response=await fetch('https://raw.githubusercontent.com/cheyuan1115/kaohsiung-3d-map/main/district6-buildings.json')
   if(!response.ok)throw new Error('HTTP '+response.status)
   const footprints=await response.json()
   if(request!==buildingRequest||id!==+$('area').value)return
