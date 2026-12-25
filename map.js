@@ -185,12 +185,30 @@ function pick(r){
 function rank(){
  const q=$('search').value.normalize('NFKC').replaceAll('臺','台')
  const matches=rows.filter(r=>r[0].includes(q))
+ const extra=[]
+ if(q&&+$('area').value===9&&!mode){
+  for(const site of northSites){
+   for(const n of site.numbers){
+    const addr='復興四路'+n+'號'
+    if(addr.includes(q)||site.name.includes(q))extra.push([addr,site])
+   }
+  }
+ }
  const key=[0,3,2][mode]
  const hits=matches.flatMap(r=>r[7].filter(t=>t[key]>0).map(t=>[r,t])).sort((a,b)=>b[1][key]-a[1][key])
  const list=$('list')
  list.replaceChildren()
- line(list,'small',matches.length+' 門牌 · '+hits.length+' 筆符合 · 最多顯示 50 筆')
- for(const [r,t] of (q&&!mode?matches.slice(0,50).map(r=>[r,r[7][0]]):hits.slice(0,50))){
+ line(list,'small',(matches.length+extra.length)+' 門牌 · '+hits.length+' 筆符合 · 最多顯示 50 筆')
+ for(const [addr,site] of extra){
+  const b=line(list,'button',addr)
+  line(b,'div','高軟北區 · 無配對成交')
+  b.onclick=()=>{
+   $('paper').classList.remove('on')
+   focus(['',origin[1]+(site.anchor[0]-351.4)*.551,origin[2]-(site.anchor[1]-351)*.551],280)
+   northInfo(site)
+  }
+ }
+ for(const [r,t] of (q&&!mode?matches.slice(0,50-extra.length).map(r=>[r,r[7][0]]):hits.slice(0,50))){
   const b=line(list,'button',r[0])
   if(t)line(b,'b',mode===1?t[3]+' 萬/坪':t[2]+' 萬')
   line(b,'div',t?t[0]+' · '+t[4]:'無匹配交易')
