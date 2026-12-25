@@ -81,10 +81,10 @@ function stylePort(){
  scene.background.set(port.visible?0x10243d:0xdde9ed)
  ground.material.color.set(port.visible?0x21374d:0xe1ebed)
  $('tags').hidden=port.visible
- portLabels.hidden=!port.visible||$('hide').classList.contains('on')
+ portLabels.hidden=parcels.visible||!port.visible||$('hide').classList.contains('on')
  $('key').hidden=!port.visible
 }
-$('paper').onclick=()=>{$('paper').classList.toggle('on');base()}
+$('paper').onclick=()=>{if(parcels.visible)landMode(false);$('paper').classList.toggle('on');base()}
 $('hide').onclick=()=>{$('hide').classList.toggle('on');$('hide').textContent=$('hide').classList.contains('on')?'顯示地標':'隱藏地標';draw()}
 $('query').onclick=()=>document.body.classList.toggle('panel')
 $('solar').onclick=()=>document.body.classList.toggle('solar')
@@ -98,4 +98,3 @@ $('homesView').onclick=()=>{
  $('paper').classList.remove('on')
  focus(rows.find(r=>r[0]==='中華五路1007巷36號')||origin,350)
 }
-load(9)

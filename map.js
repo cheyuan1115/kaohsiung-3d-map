@@ -34,6 +34,7 @@ function draw(){
  if(!origin)return
  stylePort()
  camera.updateMatrixWorld()
+ drawLand()
  labelPort()
  sun.target.position.copy(controls.target)
  sun.position.copy(controls.target).addScaledVector(direction,2000)
@@ -109,9 +110,11 @@ function showArea(id,data){
  scene.add(mesh)
  $('stats').textContent=districts[id-1]+' · '+rows.length.toLocaleString()+' 門牌 · '+rows.reduce((s,r)=>s+r[7].length,0).toLocaleString()+' 筆成交'
  light();rank();focus(origin,id===9?510:980)
+ if(id===9&&openLand){openLand=false;landMode(true)}
  if(id===9&&jumpHome){jumpHome=false;$('homesView').click()}
 }
 function load(id){
+ if(parcels.visible)landMode(false)
  $('area').value=id
  $('paper').classList.remove('on')
  const script=document.createElement('script')
@@ -181,6 +184,11 @@ canvas.onclick=e=>{
  if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5||!mesh)return
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+ if(port.visible&&parcels.visible){
+  const h=ray.intersectObjects(parcels.children)[0]
+  if(h)inspectLand(h.object)
+  return
+ }
  const building=port.visible&&ray.intersectObjects(blocks.children.filter(o=>o.isMesh))[0]
  if(building){
   const a=building.object.userData.addresses
