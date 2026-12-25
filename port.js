@@ -27,7 +27,7 @@ function labelPort(){
   const r=el.address
   if(r&&el.showSales!==showSales){
    el.showSales=showSales
-   el.replaceChildren((southPark[r[0]]?.name||r[0])+' · '+r[3]+'F')
+   el.replaceChildren((southPark[r[0]]?.name||(r[0]==='復興四路1號'?'高雄新創大樓':r[0]))+' · '+r[3]+'F')
    if(showSales){
     const t=r[7].find(v=>v[3]>0)
     line(el,'small',t?String(t[0]).slice(0,4)+'/'+String(t[0]).slice(4,6)+' · '+t[3]+' 萬/坪':'無單價紀錄')
@@ -67,12 +67,23 @@ function buildPort(){
   const r=matches[0]
   const h=r&&r[3]>1?r[3]*3.3+1.2:5
   const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)))
+  // PHOTO2 北翼採光開口，依建物圖對位。僅切出可辨識的屋面空間。
+  if(spec?.numbers?.[0]===9){
+   const court=[[211,129],[233,121],[236,130],[216,137]]
+   shape.holes.push(new T.Path(court.map(([u,v])=>new T.Vector2((u-351.4)*.551,(351-v)*.551))))
+  }
   const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false})
   const uv=geo.attributes.uv
   for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)/3,uv.getY(k)/3.3)
   geo.rotateX(-Math.PI/2)
   const obj=new T.Mesh(geo,[r?roof:low,r?wall:low])
   obj.castShadow=obj.receiveShadow=true
+  if(spec?.numbers){
+   obj.userData.site=spec
+   const [u,v]=spec.anchor
+   mark(spec.name+' · 樓層待查',(u-351.4)*.551,7,(v-351)*.551)
+   marks[marks.length-1][0].onclick=()=>northInfo(spec)
+  }
   obj.userData.addresses=matches
   blocks.add(obj)
   blocks.add(new T.LineSegments(new T.EdgesGeometry(geo,25),edge))
@@ -88,7 +99,7 @@ function buildPort(){
   // 將標籤放在屋頂，不放在臨路門牌或中庭上。
   const anchor={'復興四路2號':[248,403],'復興四路10號':[398,355],'復興四路12號':[531,305]}[r[0]]
   if(anchor)p.set((anchor[0]-351.4)*.551,p.y,(anchor[1]-351)*.551)
-  mark((southPark[r[0]]?.name||r[0])+' · '+r[3]+'F',p.x,p.y+2,p.z,r)
+  mark((southPark[r[0]]?.name||(r[0]==='復興四路1號'?'高雄新創大樓':r[0]))+' · '+r[3]+'F',p.x,p.y+2,p.z,r)
  }
 }
 function stylePort(){

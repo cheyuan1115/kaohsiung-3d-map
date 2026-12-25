@@ -15,7 +15,39 @@ const southPark={
   [[482,392],[593,356],[591,348],[613,341],[629,381],[491,429]]
  ]}
 }
+// 北區一樓門牌不代表只有一層。保留測繪外框及獨立查詢資訊。
+const northSites=[
+ {name:'智崴資訊科技',numbers:[9],outline:[[127,145],[198,119],[204,112],[304,74],[343,190],[294,208],[287,196],[247,207],[242,191],[252,185],[242,163],[219,169],[219,179],[148,203]],anchor:[269,145],source:'https://www.brogent.com/zh-TW/contact-person.html'},
+ {name:'復興四路11號',numbers:[11],outline:[[346,70],[374,54],[398,45],[408,46],[433,120],[370,141]],anchor:[388,92]},
+ {name:'復興四路17、19、21號',numbers:[17,19,21],outline:[[378,165],[519,112],[542,180],[401,233]],anchor:[460,171]}
+]
+function northInfo(site){
+ document.body.classList.add('panel')
+ const d=$('detail')
+ d.replaceChildren()
+ line(d,'h2',site.name)
+ line(d,'p','前鎮區 · 高軟北區')
+ for(const num of site.numbers)line(d,'div','復興四路'+num+'號')
+ line(d,'p','特定倉儲轉運專用區 · 特倉3A（示意）')
+ const button=line(d,'button','查看街廓管制')
+ button.onclick=()=>{
+  if(!parcels.visible)landMode(true)
+  const v=new T.Vector3((site.anchor[0]-351.4)*.551,0,(site.anchor[1]-351)*.551)
+  const f=parcels.children.filter(o=>o.userData.code==='特倉3A').sort((a,b)=>a.anchor.distanceTo(v)-b.anchor.distanceTo(v))[0]
+  if(f)inspectLand(f)
+ }
+ line(d,'small','依市府門牌落點與國土測繪中心建物輪廓配對。門牌未列分層，5 公尺僅供定位，日照陰影待核。')
+ const a=line(d,'a',' 查看來源 ↗')
+ a.href=site.source||'https://maps.nlsc.gov.tw/'
+ a.target='_blank'
+ d.parentElement.scrollTop=0
+}
 function southWings(points,ids){
+ const site=northSites.find(n=>n.outline.some(([u,v])=>points.some(([x,z])=>Math.hypot(x-(u-351.4)*.551,z-(v-351)*.551)<1.1)))
+ if(site){
+  const ring=site.outline.map(([u,v])=>[(u-351.4)*.551,(v-351)*.551])
+  return [[ring,ids,site]]
+ }
  const spec=ids.map(i=>southPark[rows[i]?.[0]]).find(Boolean)
  if(!spec)return [[points,ids]]
  return spec.rings.map(ring=>[ring.map(([u,v])=>[(u-351.4)*.551,(v-351)*.551]),ids,spec])

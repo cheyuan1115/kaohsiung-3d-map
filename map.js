@@ -217,6 +217,7 @@ canvas.onclick=e=>{
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
  const building=port.visible&&ray.intersectObjects(blocks.children.filter(o=>o.isMesh))[0]
  if(building){
+  if(building.object.userData.site)return northInfo(building.object.userData.site)
   const a=building.object.userData.addresses
   if(a.length){
    pick(a[0])
