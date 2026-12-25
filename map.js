@@ -34,9 +34,8 @@ scene.add(detailedBuildings)
 let buildingRequest=0
 function clearDetailedBuildings(){
  for(const child of detailedBuildings.children){detailedBuildings.remove(child);child.geometry.dispose();child.material.dispose()}
- if(mesh)mesh.visible=true
 }
-async function loadDetailedBuildings(id){
+async function loadDetailedBuildings(id,proxyMesh){
  const request=++buildingRequest
  clearDetailedBuildings()
  if(id!==6)return
@@ -70,7 +69,7 @@ async function loadDetailedBuildings(id){
   geometry.setAttribute('position',new T.BufferAttribute(merged,3));geometry.computeVertexNormals()
   const detailedMesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x9eb8c5,roughness:.82,metalness:.04}))
   detailedMesh.castShadow=true;detailedMesh.receiveShadow=true
-  if(mesh)mesh.visible=false
+  if(proxyMesh)proxyMesh.visible=false
   detailedBuildings.add(detailedMesh);draw()
  }catch(error){console.error('Detailed building layer failed',error)}
 }
@@ -144,7 +143,6 @@ function focus(r,d=470,top=false){
 }
 function showArea(id,data){
  if(id!==+$('area').value)return
- loadDetailedBuildings(id)
  rows=data
  selected=null
  $('detail').replaceChildren()
@@ -159,6 +157,7 @@ function showArea(id,data){
   mesh.setColorAt(i,new T.Color(r[7].length?0xd49b54:0x8ca8b8))
  })
  scene.add(mesh)
+ loadDetailedBuildings(id,mesh)
  $('stats').textContent=districts[id-1]+' · '+rows.length.toLocaleString()+' 門牌 · '+rows.reduce((s,r)=>s+r[7].length,0).toLocaleString()+' 筆成交'
  light();rank();focus(origin,id===9?510:980)
  if(id===9&&openLand){openLand=false;landMode(true)}

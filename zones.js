@@ -96,4 +96,5 @@ $('land').onclick=()=>{
  if(+$('area').value!==9){openLand=true;load(9);return}
  landMode(!parcels.visible)
 }
-load(9)
+const requestedArea=Number(new URLSearchParams(location.search).get('area'))
+load(requestedArea>=1&&requestedArea<=38?requestedArea:9)
