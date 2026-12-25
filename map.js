@@ -9,7 +9,7 @@ const controls=new OrbitControls(camera,canvas)
 controls.maxPolarAngle=1.48
 controls.minDistance=40
 scene.background=new T.Color(0xdde9ed)
-const sun=new T.DirectionalLight(0xfff1d7,1),sky=new T.HemisphereLight(0xffffff,0x8b9aa0,1)
+const sun=new T.DirectionalLight(0xfff1d7,1),sky=new T.HemisphereLight(0xffffff,0x9ebad1,1)
 sun.castShadow=true
 sun.shadow.mapSize.set(2048,2048)
 Object.assign(sun.shadow.camera,{left:-900,right:900,top:900,bottom:-900,near:1,far:5000})
@@ -24,7 +24,7 @@ statusBar.style.cssText='position:fixed;left:16px;top:85px;background:white;padd
 document.body.append(statusBar)
 function reportTiles(){
  const missing=tiles.children.filter(t=>!t.visible)
- statusBar.hidden=!missing.length
+ statusBar.hidden=port.visible||!missing.length
  statusBar.textContent=missing.some(t=>t.failed)?'部分底圖無法載入':'底圖載入中 '+(tiles.children.length-missing.length)+' / '+tiles.children.length
 }
 const tiles=new T.Group(),loader=new T.TextureLoader()
@@ -32,6 +32,9 @@ scene.add(tiles)
 let origin,rows=[],mesh,mode=0,selected,token=0
 function draw(){
  if(!origin)return
+ stylePort()
+ camera.updateMatrixWorld()
+ labelPort()
  sun.target.position.copy(controls.target)
  sun.position.copy(controls.target).addScaledVector(direction,2000)
  renderer.render(scene,camera)
@@ -47,13 +50,15 @@ function light(){
  const m=+$('time').value,s=sunAt($('day').value||'2026-12-25',m)
  direction.set(s.x,s.y,s.z)
  sun.intensity=s.altitude>0?1.15:0
- sky.intensity=s.altitude>0?1.16:.52
+ sky.intensity=s.altitude>0?1.32:.52
  $('clock').value=Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' ☀ '+Math.round(s.altitude)+'°'
  draw()
 }
 $('time').oninput=$('day').onchange=light
 function pos(r){return new T.Vector3(r[1]-origin[1],r[3]*3.3+1.2,origin[2]-r[2])}
 function base(){
+ stylePort()
+ if(port.visible){draw();return}
  const zoom=controls.getDistance()>2200?14:16,N=2**zoom
  const size=40075016.686*Math.cos(origin[6]*Math.PI/180)/N
  const x=(origin[5]+180)/360*N+controls.target.x/size
@@ -92,20 +97,23 @@ function showArea(id,data){
  $('search').value=''
  $('detail').replaceChildren()
  origin=rows.find(r=>id===9&&r[0]==='復興四路12號')||rows.reduce((a,b)=>a[4]>b[4]?a:b)
+ if(id===9)buildPort()
  if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
  mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),rows.length)
  mesh.castShadow=mesh.receiveShadow=true
  rows.forEach((r,i)=>{
   const p=pos(r),w=Math.min(19,5+Math.sqrt(r[4]/r[3])*3)
   mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,p.y,w).setPosition(p.x,p.y/2,p.z))
-  mesh.setColorAt(i,new T.Color(r[7].length?0xe78c51:0x8ca8b8))
+  mesh.setColorAt(i,new T.Color(r[7].length?0xd49b54:0x8ca8b8))
  })
  scene.add(mesh)
  $('stats').textContent=districts[id-1]+' · '+rows.length.toLocaleString()+' 門牌 · '+rows.reduce((s,r)=>s+r[7].length,0).toLocaleString()+' 筆成交'
- light();rank();focus(origin,980)
+ light();rank();focus(origin,id===9?510:980)
+ if(id===9&&jumpHome){jumpHome=false;$('homesView').click()}
 }
 function load(id){
  $('area').value=id
+ $('paper').classList.remove('on')
  const script=document.createElement('script')
  script.src=id+'.js?v=1'
  script.onerror=()=>{$('stats').textContent='行政區載入失敗，請重新整理'}
@@ -121,6 +129,7 @@ function line(el,tag,str){
  node.textContent=str;el.append(node);return node
 }
 function pick(r){
+ document.body.classList.add("panel")
  selected=r
  focus(r)
  const d=$('detail')
@@ -172,12 +181,27 @@ canvas.onclick=e=>{
  if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5||!mesh)return
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+ const building=port.visible&&ray.intersectObjects(blocks.children.filter(o=>o.isMesh))[0]
+ if(building){
+  const a=building.object.userData.addresses
+  if(a.length){
+   pick(a[0])
+   for(const r of a.slice(1))line($('detail'),'button',r[0]).onclick=()=>pick(r)
+  }else{
+   document.body.classList.add('panel')
+   $('detail').replaceChildren()
+   line($('detail'),'h2','底圖建物')
+   line($('detail'),'small','未配對門牌。以 5 公尺示意，樓層待查。')
+  }
+  return
+ }
+ if(!mesh.visible)return
  const hit=ray.intersectObject(mesh)[0]
  if(hit)pick(rows[hit.instanceId])
 }
 function resize(){
  camera.aspect=innerWidth/innerHeight
- camera.setViewOffset(innerWidth,innerHeight,innerWidth>720?165:0,innerWidth>720?0:innerHeight*.12,innerWidth,innerHeight)
+ camera.setViewOffset(innerWidth,innerHeight,0,-innerHeight*.065,innerWidth,innerHeight)
  camera.updateProjectionMatrix()
  renderer.setSize(innerWidth,innerHeight);draw()
 }
@@ -185,4 +209,3 @@ controls.addEventListener('change',draw)
 controls.addEventListener('end',base)
 window.onresize=resize
 resize()
-load(9)

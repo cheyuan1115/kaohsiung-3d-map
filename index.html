@@ -2,13 +2,31 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#153446;font:15px/1.55 system-ui;background:#dbe6ed}canvas{display:block;touch-action:none}aside,header,footer{position:fixed;background:#fffffff5;box-shadow:0 4px 22px #19394d20;border-radius:14px;padding:14px}header{top:16px;left:16px;display:flex;gap:10px;align-items:center}aside{right:16px;top:16px;width:330px;max-height:calc(100dvh - 32px);overflow:auto}footer{bottom:16px;left:16px}button,select,input{font:inherit;color:inherit;border:1px solid #cedde4;border-radius:8px;background:white;padding:7px;cursor:pointer}button:hover,.on{background:#135967;color:white}h2{font-size:19px;margin:8px 0}small,a{color:#456170}#list button{display:block;width:100%;text-align:left;margin:5px 0}#list b{float:right;color:#b05421}#list button:hover b{color:white}#search{width:100%;margin:8px 0}summary{cursor:pointer}#tags{position:fixed;inset:0;pointer-events:none}span{position:absolute;transform:translate(-50%,-100%);background:#163648ed;color:white;padding:3px 8px;border-radius:6px;font-size:12px;white-space:nowrap}
 @media(max-width:720px){header,aside,footer{left:2%;width:96%;padding:8px}header{top:6px;gap:5px;font-size:13px}aside{top:auto;bottom:5px;max-height:34dvh}footer{bottom:36dvh;font-size:12px}input[type=range]{width:95px}input[type=date]{width:120px}button{padding:5px}}
-</style>
+header,aside,footer,#key,.pin{background:#0b2137ed;color:#eef7ff;border:1px solid #527088;border-radius:10px;text-shadow:0 1px 2px #092238}
+header{flex-wrap:wrap;max-width:96%;padding:10px;gap:7px}
+button,input,select{background:#18374e;color:white;border-color:#496780;font-size:14px}
+button:hover,button.on{background:#236870;border-color:#72dcc7}
+input::placeholder,small,a{color:#c0d8ec}
+aside,footer{display:none}
+.panel aside,.solar footer{display:block}
+aside{top:90px;max-height:calc(100dvh - 110px)}
+#close{float:right}
+#list button{background:#162f47;color:#eef6ff}
+#list button b{color:#ffbe7e}
+.pin{position:fixed;transform:translate(-50%,-100%);font-size:12px;padding:3px 7px;white-space:nowrap;box-shadow:0 3px 6px #00172950}
+#key{position:fixed;bottom:14px;left:14px;padding:10px 14px;font-size:12px}
+#key b{color:#82e2d7}
+#key em{color:#fbc281;font-style:normal}
+header,aside,footer,#key{z-index:4}
+@media(max-width:720px){header{gap:4px}button,select{font-size:12px}aside{top:auto;max-height:40dvh}footer{bottom:8px}.panel footer,.panel #key,.solar #key{display:none}.pin{font-size:10px}#key{font-size:10px;bottom:5px;left:5px}}
+aside,footer{z-index:6}#key{pointer-events:auto}#tags{pointer-events:none}#key[hidden]{display:none}body.panel #key{display:none}@media(max-width:720px){header{gap:3px}header button{padding:4px}} </style>
 <div id="tags"></div>
-<header><strong>高雄 3D</strong><select aria-label="行政區" id="area"></select><button id="home">全景</button><button id="flat">俯視</button><button id="pilot">高軟</button></header>
-<aside><strong id="stats">載入中</strong><input id="search" placeholder="搜尋路名、巷弄、門牌" aria-label="搜尋門牌"><div id="tabs"><button>最近成交</button> <button>單價排行</button> <button>總價排行</button></div>
+<header><strong>高雄 3D 地圖</strong><select aria-label="行政區" id="area"></select><button id="home">全景</button><button id="flat">俯視</button><button id="pilot">高軟</button><button id="homesView">中華五路</button><button id="angle">斜視</button><button id="near">近看</button><button id="hide">隱藏地標</button><button id="paper">街道底圖</button><button id="solar">日照模擬</button><button id="query">實價登錄・排行</button></header>
+<div id="key" hidden><b>前鎮 · 高軟周邊</b>　輪廓試作<br>淺色 有樓層門牌　藍灰 未配對或樓層待查<br><em>切換街道底圖查看成交門牌</em>　高度推估・底圖綠地<br>© <a href="https://maps.nlsc.gov.tw/">內政部國土測繪中心</a>　<a href="https://data.gov.tw/dataset/177859">高雄市門牌</a></div>
+<aside><button id="close">收起</button><strong id="stats">載入中</strong><input id="search" placeholder="搜尋路名、巷弄、門牌" aria-label="搜尋門牌"><div id="tabs"><button>最近成交</button> <button>單價排行</button> <button>總價排行</button></div>
 <div id="detail"></div><div id="list"></div></aside>
 <footer><input type="date" id="day" value="2026-12-25" aria-label="日照日期"> <input type="range" id="time" min="360" max="1080" step="10" value="900" aria-label="日照時間"> <output id="clock"></output><br>
-<small>橘色有成交・藍灰為其他門牌・方柱位置依門牌，樓層與陰影推估</small>
+<small>金色有成交・藍灰為其他門牌・方柱位置依門牌，樓層與陰影推估</small>
 <details><summary>資料來源與收錄範圍</summary><a href="https://data.gov.tw/dataset/177859">市府 115 年門牌</a> · <a href="https://plvr.land.moi.gov.tw/">內政部實價登錄</a> · <a href="https://maps.nlsc.gov.tw/">國土測繪中心底圖</a><br>
 收錄門牌有二樓以上或有建物買賣匹配者。以同號最高樓層 × 3.3 + 1.2 公尺估高，缺樓層暫畫一層。柱寬示意。<br>101 年第 3 季至 115 年第 3 季發布檔，按行政區與門牌號比對，含備註交易，單價依公布單價換算。排行限有匹配的交易，舊門牌可能漏配或改建。拖曳旋轉、右鍵平移、滾輪縮放。</details></footer>
-<script src="three.min.js"></script><script src="orbit.js"></script><script src="areas.js"></script><script src="sun.js"></script><script src="map.js"></script></html>
+<script src="three.min.js"></script><script src="orbit.js"></script><script src="areas.js"></script><script src="sun.js"></script><script src="harbor.js"></script><script src="map.js?v=2"></script><script src="port.js"></script></html>
