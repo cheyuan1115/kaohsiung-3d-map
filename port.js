@@ -27,7 +27,7 @@ function labelPort(){
   const r=el.address
   if(r&&el.showSales!==showSales){
    el.showSales=showSales
-   el.replaceChildren(r[0]+' · '+r[3]+'F')
+   el.replaceChildren((southPark[r[0]]?.name||r[0])+' · '+r[3]+'F')
    if(showSales){
     const t=r[7].find(v=>v[3]>0)
     line(el,'small',t?String(t[0]).slice(0,4)+'/'+String(t[0]).slice(4,6)+' · '+t[3]+' 萬/坪':'無單價紀錄')
@@ -62,7 +62,7 @@ function buildPort(){
  const low=new T.MeshLambertMaterial({color:0x537694})
  const edge=new T.LineBasicMaterial({color:0x9fc5da,transparent:true,opacity:.45})
  const labels=[]
- for(const [points,ids] of splitRoofs()){
+ for(const [points,ids,spec] of splitRoofs().flatMap(pair=>southWings(...pair))){
   const matches=ids.map(i=>rows[i]).filter(Boolean).sort((a,b)=>b[3]-a[3])
   const r=matches[0]
   const h=r&&r[3]>1?r[3]*3.3+1.2:5
@@ -77,7 +77,7 @@ function buildPort(){
   blocks.add(obj)
   blocks.add(new T.LineSegments(new T.EdgesGeometry(geo,25),edge))
 
-  if(r&&(r[3]>=8||r[7].length))labels.push(r)
+  if(r&&(r[3]>=8||r[7].length)){if(!labels.includes(r))labels.push(r)}
  }
  mark('高雄展覽館',-105,7,-375)
  mark('高雄軟體園區',-33,4,133)
@@ -85,7 +85,10 @@ function buildPort(){
  mark('高雄港',-360,2,50)
  for(const r of labels.sort((a,b)=>b[4]-a[4])){
   const p=pos(r)
-  mark(r[0]+' · '+r[3]+'F',p.x,p.y+2,p.z,r)
+  // 將標籤放在屋頂，不放在臨路門牌或中庭上。
+  const anchor={'復興四路2號':[248,403],'復興四路10號':[398,355],'復興四路12號':[531,305]}[r[0]]
+  if(anchor)p.set((anchor[0]-351.4)*.551,p.y,(anchor[1]-351)*.551)
+  mark((southPark[r[0]]?.name||r[0])+' · '+r[3]+'F',p.x,p.y+2,p.z,r)
  }
 }
 function stylePort(){

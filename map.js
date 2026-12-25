@@ -171,6 +171,7 @@ function pick(r){
  const link=line(d,'a',' 查看位置 ↗')
  link.href='https://www.openstreetmap.org/#map=19/'+r[6]+'/'+r[5]
  link.target='_blank'
+ parkInfo(d,r)
  landHistory(d,r)
  for(const [date,address,total,unit,type,zone,floors,note] of r[7]){
   line(d,'div',date+'　'+total+' 萬　'+(unit?unit+' 萬/坪':'單價未列'))
