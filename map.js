@@ -101,7 +101,6 @@ function showArea(id,data){
  if(id!==+$('area').value)return
  rows=data
  selected=null
- $('search').value=''
  $('detail').replaceChildren()
  origin=rows.find(r=>id===9&&r[0]==='復興四路12號')||rows.reduce((a,b)=>a[4]>b[4]?a:b)
  if(id===9)buildPort()
@@ -120,6 +119,9 @@ function showArea(id,data){
  if(id===9&&jumpHome){jumpHome=false;$('homesView').click()}
 }
 function load(id){
+ $('search').value=''
+ $('list').replaceChildren()
+ $('stats').textContent='載入中'
  if(parcels.visible)landMode(false)
  $('area').value=id
  $('paper').classList.remove('on')
