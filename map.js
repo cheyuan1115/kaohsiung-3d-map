@@ -34,6 +34,7 @@ scene.add(detailedBuildings)
 let buildingRequest=0
 function clearDetailedBuildings(){
  for(const child of detailedBuildings.children){detailedBuildings.remove(child);child.geometry.dispose();child.material.dispose()}
+ if(mesh)mesh.visible=true
 }
 async function loadDetailedBuildings(id){
  const request=++buildingRequest
@@ -67,8 +68,10 @@ async function loadDetailedBuildings(id){
   for(const part of positions){merged.set(part,offset);offset+=part.length}
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.BufferAttribute(merged,3));geometry.computeVertexNormals()
-  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x9eb8c5,roughness:.82,metalness:.04}))
-  mesh.castShadow=true;mesh.receiveShadow=true;detailedBuildings.add(mesh);draw()
+  const detailedMesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x9eb8c5,roughness:.82,metalness:.04}))
+  detailedMesh.castShadow=true;detailedMesh.receiveShadow=true
+  if(mesh)mesh.visible=false
+  detailedBuildings.add(detailedMesh);draw()
  }catch(error){console.error('Detailed building layer failed',error)}
 }
 let origin,rows=[],mesh,mode=0,selected,token=0
