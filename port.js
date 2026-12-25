@@ -112,7 +112,7 @@ function buildPort(){
 }
 function stylePort(){
  port.visible=+$('area').value===9&&controls.target.length()<535&&controls.getDistance()<1700&&!$('paper').classList.contains('on')
- if(mesh)mesh.visible=!port.visible
+ if(mesh)mesh.visible=!port.visible&&!detailedBuildings.children.length
  tiles.visible=!port.visible
  statusBar.hidden=port.visible
  scene.background.set(port.visible?0x10243d:0xdde9ed)
