@@ -1,0 +1,2 @@
+const fs=require('fs');const L=f=>new Function(fs.readFileSync(f,'utf8')+(f.includes('h')&&f.includes('oldh')||f.includes('history')?';return {pastSales,pastBlocks}':';return {sales,setAside,registered,blockSales,salesThrough}'))();
+for(const [a,b] of [['oldp.js','../ghp/prices.js'],['oldh.js','../ghp/history.js']]){const o=L(a),n=L(b);for(const k in o){if(typeof o[k]!=='object')continue;const d=Object.keys(o[k]).filter(x=>JSON.stringify(o[k][x])!==JSON.stringify(n[k][x]));console.log(k,Object.keys(o[k]).length,'→',Object.keys(n[k]).length,'changed',d.length,d.slice(0,5))}}

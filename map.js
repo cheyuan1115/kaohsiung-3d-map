@@ -1,0 +1,188 @@
+const $=id=>document.getElementById(id),T=THREE
+const renderer=new T.WebGLRenderer({antialias:true})
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+renderer.shadowMap.enabled=true
+const canvas=renderer.domElement
+document.body.prepend(canvas)
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,1,100000)
+const controls=new OrbitControls(camera,canvas)
+controls.maxPolarAngle=1.48
+controls.minDistance=40
+scene.background=new T.Color(0xdde9ed)
+const sun=new T.DirectionalLight(0xfff1d7,1),sky=new T.HemisphereLight(0xffffff,0x8b9aa0,1)
+sun.castShadow=true
+sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-900,right:900,top:900,bottom:-900,near:1,far:5000})
+sun.shadow.normalBias=.4
+scene.add(sun,sky,sun.target)
+const ground=new T.Mesh(new T.PlaneGeometry(80000,80000),new T.MeshStandardMaterial({color:0xe1ebed}))
+ground.rotation.x=-Math.PI/2
+ground.receiveShadow=true
+scene.add(ground)
+const statusBar=document.createElement('div')
+statusBar.style.cssText='position:fixed;left:16px;top:85px;background:white;padding:4px 8px;border-radius:6px;font-size:12px'
+document.body.append(statusBar)
+function reportTiles(){
+ const missing=tiles.children.filter(t=>!t.visible)
+ statusBar.hidden=!missing.length
+ statusBar.textContent=missing.some(t=>t.failed)?'部分底圖無法載入':'底圖載入中 '+(tiles.children.length-missing.length)+' / '+tiles.children.length
+}
+const tiles=new T.Group(),loader=new T.TextureLoader()
+scene.add(tiles)
+let origin,rows=[],mesh,mode=0,selected,token=0
+function draw(){
+ if(!origin)return
+ sun.target.position.copy(controls.target)
+ sun.position.copy(controls.target).addScaledVector(direction,2000)
+ renderer.render(scene,camera)
+ for(const label of $('tags').children){
+  const v=pos(label.row).project(camera)
+  label.hidden=Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1
+  label.style.left=(1+v.x)*50+'%'
+  label.style.top=(1-v.y)*50+'%'
+ }
+}
+const direction=new T.Vector3()
+function light(){
+ const m=+$('time').value,s=sunAt($('day').value||'2026-12-25',m)
+ direction.set(s.x,s.y,s.z)
+ sun.intensity=s.altitude>0?1.15:0
+ sky.intensity=s.altitude>0?1.16:.52
+ $('clock').value=Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' ☀ '+Math.round(s.altitude)+'°'
+ draw()
+}
+$('time').oninput=$('day').onchange=light
+function pos(r){return new T.Vector3(r[1]-origin[1],r[3]*3.3+1.2,origin[2]-r[2])}
+function base(){
+ const zoom=controls.getDistance()>2200?14:16,N=2**zoom
+ const size=40075016.686*Math.cos(origin[6]*Math.PI/180)/N
+ const x=(origin[5]+180)/360*N+controls.target.x/size
+ const y=(1-Math.asinh(Math.tan(origin[6]*Math.PI/180))/Math.PI)/2*N+controls.target.z/size
+ const needed=new Set()
+ for(let i=Math.floor(x)-2;i<=Math.floor(x)+2;i++)for(let j=Math.floor(y)-2;j<=Math.floor(y)+2;j++){
+  const key=zoom+'/'+j+'/'+i
+  needed.add(key)
+  if(tiles.getObjectByName(key))continue
+  const tex=loader.load('https://wmts.nlsc.gov.tw/wmts/EMAP15/default/GoogleMapsCompatible/'+key,()=>{tile.visible=true;reportTiles();draw()},undefined,()=>{tile.failed=true;reportTiles()})
+  const tile=new T.Mesh(new T.PlaneGeometry(size+.05,size+.05),new T.MeshLambertMaterial({map:tex}))
+  tile.visible=false
+  tile.name=key
+  tile.receiveShadow=true
+  tile.rotation.x=-Math.PI/2
+  tile.position.set((i+.5-x)*size+controls.target.x,.05,(j+.5-y)*size+controls.target.z)
+  tiles.add(tile)
+ }
+ for(const t of [...tiles.children])if(!needed.has(t.name)){
+  tiles.remove(t);t.geometry.dispose();t.material.map.dispose();t.material.dispose()
+ }
+ reportTiles()
+ draw()
+}
+function focus(r,d=470,top=false){
+ const v=pos(r);v.y=0
+ controls.target.copy(v)
+ camera.position.copy(v).add(new T.Vector3(0,top?d:d*.72,top?.01:d*.77))
+ controls.update()
+ base()
+}
+function showArea(id,data){
+ if(id!==+$('area').value)return
+ rows=data
+ selected=null
+ $('search').value=''
+ $('detail').replaceChildren()
+ origin=rows.find(r=>id===9&&r[0]==='復興四路12號')||rows.reduce((a,b)=>a[4]>b[4]?a:b)
+ if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
+ mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),rows.length)
+ mesh.castShadow=mesh.receiveShadow=true
+ rows.forEach((r,i)=>{
+  const p=pos(r),w=Math.min(19,5+Math.sqrt(r[4]/r[3])*3)
+  mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,p.y,w).setPosition(p.x,p.y/2,p.z))
+  mesh.setColorAt(i,new T.Color(r[7].length?0xe78c51:0x8ca8b8))
+ })
+ scene.add(mesh)
+ $('stats').textContent=districts[id-1]+' · '+rows.length.toLocaleString()+' 門牌 · '+rows.reduce((s,r)=>s+r[7].length,0).toLocaleString()+' 筆成交'
+ light();rank();focus(origin,980)
+}
+function load(id){
+ $('area').value=id
+ const script=document.createElement('script')
+ script.src=id+'.js?v=1'
+ script.onerror=()=>{$('stats').textContent='行政區載入失敗，請重新整理'}
+ document.body.append(script)
+}
+districts.forEach((n,i)=>$('area').add(new Option(n,i+1)))
+$('area').onchange=e=>load(+e.target.value)
+$('pilot').onclick=()=>load(9)
+$('home').onclick=()=>focus(origin,Math.max(900,...rows.map(r=>pos(r).length()))*2.8)
+$('flat').onclick=()=>focus(selected||origin,controls.getDistance(),true)
+function line(el,tag,str){
+ const node=document.createElement(tag)
+ node.textContent=str;el.append(node);return node
+}
+function pick(r){
+ selected=r
+ focus(r)
+ const d=$('detail')
+ d.replaceChildren()
+ line(d,'h2',r[0])
+ line(d,'small','門牌 '+r[4]+' 筆（含店面） · '+(r[3]>1?'最高見 '+r[3]+' 樓':'樓層待查')+' · 成交 '+r[7].length+' 筆')
+ const link=line(d,'a',' 查看位置 ↗')
+ link.href='https://www.openstreetmap.org/#map=19/'+r[6]+'/'+r[5]
+ link.target='_blank'
+ for(const [date,address,total,unit,type,zone,floors,note] of r[7]){
+  line(d,'div',date+'　'+total+' 萬　'+(unit?unit+' 萬/坪':'單價未列'))
+  line(d,'small',address+' · '+type+' '+floors+(zone?' · 交易分區 '+zone:'')+(note?' · 有備註':''))
+ }
+ $('detail').parentElement.scrollTop=0
+ $('tags').replaceChildren()
+ line($('tags'),'span',r[0]).row=r
+ draw()
+}
+function rank(){
+ const q=$('search').value.normalize('NFKC').replaceAll('臺','台')
+ const matches=rows.filter(r=>r[0].includes(q))
+ const key=[0,3,2][mode]
+ const hits=matches.flatMap(r=>r[7].filter(t=>t[key]>0).map(t=>[r,t])).sort((a,b)=>b[1][key]-a[1][key])
+ const list=$('list')
+ list.replaceChildren()
+ line(list,'small',matches.length+' 門牌 · '+hits.length+' 筆符合 · 最多顯示 50 筆')
+ for(const [r,t] of (q&&!mode?matches.slice(0,50).map(r=>[r,r[7][0]]):hits.slice(0,50))){
+  const b=line(list,'button',r[0])
+  if(t)line(b,'b',mode===1?t[3]+' 萬/坪':t[2]+' 萬')
+  line(b,'div',t?t[0]+' · '+t[4]:'無匹配交易')
+  b.onclick=()=>pick(r)
+ }
+ Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',mode===i))
+ $('tags').replaceChildren()
+ const labels=[]
+ for(const r of matches.slice().sort((a,b)=>b[3]-a[3])){
+  if(labels.every(o=>pos(o).distanceTo(pos(r))>180)){
+   labels.push(r);line($('tags'),'span',r[0]).row=r
+   if(labels.length===8)break
+  }
+ }
+ draw()
+}
+$('search').oninput=()=>{$('detail').replaceChildren();rank()}
+Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>{mode=i;$('detail').replaceChildren();rank()})
+let start
+canvas.onpointerdown=e=>start=[e.clientX,e.clientY]
+canvas.onclick=e=>{
+ if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5||!mesh)return
+ const ray=new T.Raycaster()
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+ const hit=ray.intersectObject(mesh)[0]
+ if(hit)pick(rows[hit.instanceId])
+}
+function resize(){
+ camera.aspect=innerWidth/innerHeight
+ camera.setViewOffset(innerWidth,innerHeight,innerWidth>720?165:0,innerWidth>720?0:innerHeight*.12,innerWidth,innerHeight)
+ camera.updateProjectionMatrix()
+ renderer.setSize(innerWidth,innerHeight);draw()
+}
+controls.addEventListener('change',draw)
+controls.addEventListener('end',base)
+window.onresize=resize
+resize()
+load(9)
