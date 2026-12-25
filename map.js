@@ -29,6 +29,48 @@ function reportTiles(){
 }
 const tiles=new T.Group(),loader=new T.TextureLoader()
 scene.add(tiles)
+const detailedBuildings=new T.Group()
+scene.add(detailedBuildings)
+let buildingRequest=0
+function clearDetailedBuildings(){
+ for(const child of detailedBuildings.children){detailedBuildings.remove(child);child.geometry.dispose();child.material.dispose()}
+}
+async function loadDetailedBuildings(id){
+ const request=++buildingRequest
+ clearDetailedBuildings()
+ if(id!==6)return
+ try{
+  const response=await fetch('district6-buildings.json')
+  if(!response.ok)throw new Error('HTTP '+response.status)
+  const footprints=await response.json()
+  if(request!==buildingRequest||id!==+$('area').value)return
+  const positions=[]
+  const pathFromRing=(path,ring)=>{
+   ring.forEach(([east,north],i)=>{
+    const x=east-origin[1],y=north-origin[2]
+    if(i===0)path.moveTo(x,y);else path.lineTo(x,y)
+   })
+   path.closePath()
+  }
+  for(const [height,rings] of footprints){
+   if(!rings?.[0]||rings[0].length<3)continue
+   const shape=new T.Shape();pathFromRing(shape,rings[0])
+   for(const ring of rings.slice(1)){const hole=new T.Path();pathFromRing(hole,ring);shape.holes.push(hole)}
+   const geometry=new T.ExtrudeGeometry(shape,{depth:Math.max(3,height),bevelEnabled:false,steps:1,curveSegments:1})
+   geometry.rotateX(-Math.PI/2)
+   const part=geometry.toNonIndexed()
+   positions.push(part.attributes.position.array)
+   part.dispose();geometry.dispose()
+  }
+  let total=0;for(const part of positions)total+=part.length
+  const merged=new Float32Array(total);let offset=0
+  for(const part of positions){merged.set(part,offset);offset+=part.length}
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.BufferAttribute(merged,3));geometry.computeVertexNormals()
+  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x9eb8c5,roughness:.82,metalness:.04}))
+  mesh.castShadow=true;mesh.receiveShadow=true;detailedBuildings.add(mesh);draw()
+ }catch(error){console.error('Detailed building layer failed',error)}
+}
 let origin,rows=[],mesh,mode=0,selected,token=0
 function draw(){
  if(!origin)return
@@ -99,6 +141,7 @@ function focus(r,d=470,top=false){
 }
 function showArea(id,data){
  if(id!==+$('area').value)return
+ loadDetailedBuildings(id)
  rows=data
  selected=null
  $('detail').replaceChildren()
