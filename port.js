@@ -47,7 +47,7 @@ function buildPort(){
  const low=new T.MeshLambertMaterial({color:0x537694})
  const edge=new T.LineBasicMaterial({color:0x9fc5da,transparent:true,opacity:.45})
  const labels=[]
- for(const [points,ids] of harbor.buildings){
+ for(const [points,ids] of splitRoofs()){
   const matches=ids.map(i=>rows[i]).filter(Boolean).sort((a,b)=>b[3]-a[3])
   const r=matches[0]
   const h=r&&r[3]>1?r[3]*3.3+1.2:5

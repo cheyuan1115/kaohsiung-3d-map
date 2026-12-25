@@ -22,6 +22,8 @@ function parcel(code,type,points){
  const center=vs.reduce((a,v)=>a.add(v),new T.Vector2()).divideScalar(vs.length)
  const label=line(document.body,'button',code)
  label.className='pin zone'
+ label.style.borderLeft='5px solid #'+color.toString(16).padStart(6,'0')
+ line(label,'small',use.replace('特定','').replace('專用區','')+' · 建蔽 '+bcr+'% · 容積 '+far+'%')
  label.hidden=true
  label.onclick=()=>inspectLand(face)
  face.label=label
@@ -41,10 +43,11 @@ parcel('特貿4A','特貿4',[[559,205],[748,140],[781,230],[591,296]])
 parcels.visible=false
 function drawLand(){
  const active=port.visible&&parcels.visible
+ $('legend').hidden=!active
  const taken=[]
  for(const f of parcels.children){
   const p=f.anchor.clone().project(camera),x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2
-  f.label.hidden=!active||p.z>1||p.z< -1||y<105||y>innerHeight-45||taken.some(([a,b])=>Math.abs(a-x)<76&&Math.abs(b-y)<30)
+  f.label.hidden=!active||p.z>1||p.z< -1||x<84||x>innerWidth-84||y<(innerWidth<720?145:105)||y>innerHeight-45||(x<255&&y>innerHeight-110)||taken.some(([a,b])=>Math.abs(a-x)<182&&Math.abs(b-y)<49)
   if(!f.label.hidden){
    taken.push([x,y])
    f.label.style.left=x+'px'
